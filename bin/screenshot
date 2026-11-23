@@ -13,12 +13,14 @@ case "${1:-region}" in
   window) geo=$(swaymsg -t get_tree | jq -r '.. | select(.focused?) | .rect | "\(.x),\(.y) \(.width)x\(.height)"')
           grim -g "$geo" "$file" ;;
   edit)   geo=$(slurp -d -b '#28282880' -c '#009F9Fff' -w 2) || exit 0
-          grim -g "$geo" - | satty --filename - --output-filename "$file" \
-               --early-exit --initial-tool brush --actions-on-enter save-to-file ;;
+          # shortcut: mesa 26.3 EGL configs lack the GLES1 bit GTK4 needs ("No EGL configuration available"), so run satty via XWayland; drop once mesa/gtk fix it
+          grim -g "$geo" - | GDK_BACKEND=x11 satty --filename - --output-filename "$file" \
+               --early-exit --save-after-copy --initial-tool brush --actions-on-enter save-to-file,exit ;;
 esac
 [[ -s "$file" ]] || exit 0
 
-setsid -f wl-copy-multi "$file" >/dev/null 2>&1
+# full path: sway's PATH has no ~/.local/bin
+setsid -f "$HOME/.local/bin/wl-copy-multi" "$file" >/dev/null 2>&1
 
 # shown in the bar ticker; Shift+Print opens the editor directly
 notify-send -a Screenshot -i "$file" "Screenshot copied" "${file/#$HOME/\~}"

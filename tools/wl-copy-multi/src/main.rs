@@ -23,6 +23,8 @@ fn main() {
         source: Source::Bytes(png.into()),
         mime_type: MimeType::Specific("image/png".into()),
     }];
+    // Thunar/Nautilus only paste a *file* from x-special/gnome-copied-files
+    srcs.push(MimeSource { source: Source::Bytes(format!("copy\n{uri}").into_bytes().into()), mime_type: MimeType::Specific("x-special/gnome-copied-files".into()) });
     srcs.push(MimeSource { source: Source::Bytes(uri.into_bytes().into()), mime_type: MimeType::Specific("text/uri-list".into()) });
     for t in ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING", "STRING", "TEXT"] {
         srcs.push(MimeSource { source: Source::Bytes(p.clone().into_bytes().into()), mime_type: MimeType::Specific(t.into()) });

@@ -40,3 +40,14 @@ end, { desc = "Open file directory in system file manager" })
 for _, lhs in ipairs { "<LeftRelease>", "<2-LeftRelease>", "<3-LeftRelease>" } do
   map("x", lhs, '"+ygv', { desc = "Copy mouse selection to clipboard" })
 end
+
+-- In markdown, p right after a screenshot (image on the clipboard) saves it to img/ and
+-- inserts ![](img/...) via img-clip; any text on the clipboard, a count or "x register = normal p.
+map("n", "p", function()
+  local reg = vim.v.register -- '"' or '+' when no register was typed (unnamedplus)
+  if vim.bo.filetype == "markdown" and (reg == '"' or reg == "+") and vim.v.count == 0
+    and vim.fn.system({ "wl-paste", "--list-types" }):find("image/", 1, true) then
+    return "<cmd>lua require('img-clip').paste_image()<cr>"
+  end
+  return "p"
+end, { expr = true, desc = "Paste (screenshot -> image link in markdown)" })
