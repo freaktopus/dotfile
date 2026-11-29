@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # osd volume up|down|mute  |  osd mic mute  |  osd brightness up|down
-# Brightness: laptop backlight (eDP) via brightnessctl; focused HDMI via DDC/CI (ddcutil).
+# Brightness: eDP=brightnessctl; other outputs=wl-gammarelay-rs (monitor has no DDC/CI).
 # Changes the level silently (waybar shows volume/brightness);
 # only mic mute pops a notification, since nothing else shows its state.
 focused=$(swaymsg -t get_outputs | jq -r '.[] | select(.focused==true) | .name')
+gamma_out=${focused//-/_}
 case "$1 $2" in
   "volume up")       wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
   "volume down")     wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
@@ -11,10 +12,10 @@ case "$1 $2" in
   "mic mute")        wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
   "brightness up")
     if [[ $focused == eDP* ]]; then brightnessctl -q set 5%+
-    else ddcutil --sleep-multiplier 0.2 setvcp 10 + 5 >/dev/null 2>&1; fi ;;
+    else busctl --user -- call rs.wl-gammarelay /outputs/"$gamma_out" rs.wl.gammarelay UpdateBrightness d 0.05 >/dev/null; fi ;;
   "brightness down")
     if [[ $focused == eDP* ]]; then brightnessctl -q set 5%-
-    else ddcutil --sleep-multiplier 0.2 setvcp 10 - 5 >/dev/null 2>&1; fi ;;
+    else busctl --user -- call rs.wl-gammarelay /outputs/"$gamma_out" rs.wl.gammarelay UpdateBrightness d -0.05 >/dev/null; fi ;;
 esac
 if [[ $1 == mic ]]; then
   if [[ $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@) == *MUTED* ]]; then icon=microphone-sensitivity-muted; txt="Mic muted"
